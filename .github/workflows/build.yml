@@ -38,3 +38,11 @@ jobs:
           path: |
             build/TMRXCompressor_artefacts/Release/VST3
             build/TMRXCompressor_artefacts/Release/AU
+
+      - name: Upload DryWet wrapper
+        uses: actions/upload-artifact@v4
+        with:
+          name: TRMXDryWet-${{ runner.os }}
+          path: |
+            build/TMRXDryWet_artefacts/Release/VST3
+            build/TMRXDryWet_artefacts/Release/AU

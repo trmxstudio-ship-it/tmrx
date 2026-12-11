@@ -90,11 +90,70 @@ target_link_libraries(TMRXCompressor
         juce::juce_recommended_warning_flags)
 
 # ---------------------------------------------------------------------------
-# Tests (JUCE 에 의존하지 않는 순수 DSP 코드만 테스트)
+# TRMX DryWet
+#   다른 VST3 플러그인을 안에 불러와서 Dry/Wet 믹스 노브를 붙여주는 래퍼 플러그인
 # ---------------------------------------------------------------------------
+set(TMRX_DRYWET_FORMATS VST3)
+if(APPLE)
+    list(APPEND TMRX_DRYWET_FORMATS AU)
+endif()
+
+juce_add_plugin(TMRXDryWet
+    COMPANY_NAME                "TMRX Studio"
+    PRODUCT_NAME                "TRMX DryWet"
+    BUNDLE_ID                   com.tmrxstudio.drywet
+    PLUGIN_MANUFACTURER_CODE    Tmrx
+    PLUGIN_CODE                 Tdw1
+    FORMATS                     ${TMRX_DRYWET_FORMATS}
+    IS_SYNTH                    FALSE
+    NEEDS_MIDI_INPUT            FALSE
+    NEEDS_MIDI_OUTPUT           FALSE
+    IS_MIDI_EFFECT              FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    VST3_CATEGORIES             Fx
+    AU_MAIN_TYPE                kAudioUnitType_Effect
+    COPY_PLUGIN_AFTER_BUILD     ${TMRX_COPY_PLUGIN_AFTER_BUILD})
+
+target_sources(TMRXDryWet PRIVATE
+    Source/DryWet/DryWetProcessor.cpp
+    Source/DryWet/DryWetEditor.cpp)
+
+target_include_directories(TMRXDryWet PRIVATE Source)
+
+target_compile_definitions(TMRXDryWet PUBLIC
+    JUCE_PLUGINHOST_VST3=1
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_DISPLAY_SPLASH_SCREEN=0)
+
+target_link_libraries(TMRXDryWet
+    PRIVATE
+        juce::juce_audio_utils
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)
+
+# ---------------------------------------------------------------------------
+# Tests
+#   - CompressorTests / DryWetMixerTests: JUCE 에 의존하지 않는 순수 DSP 테스트
+#   - DryWetIntegration: 빌드된 TRMX DryWet.vst3 를 실제로 호스트에 올리고,
+#     레이턴시 64 샘플짜리 테스트 플러그인을 안에 불러와서 믹스/레이턴시 보정/상태 저장을 검사
+# ---------------------------------------------------------------------------
+option(TMRX_BUILD_INTEGRATION_TESTS "Build the DryWet wrapper hosting test" ON)
+
 if(TMRX_BUILD_TESTS)
     enable_testing()
     add_executable(CompressorTests Tests/CompressorTests.cpp)
     target_include_directories(CompressorTests PRIVATE Source)
     add_test(NAME CompressorTests COMMAND CompressorTests)
+
+    add_executable(DryWetMixerTests Tests/DryWetMixerTests.cpp)
+    target_include_directories(DryWetMixerTests PRIVATE Source)
+    add_test(NAME DryWetMixerTests COMMAND DryWetMixerTests)
+
+    if(TMRX_BUILD_INTEGRATION_TESTS)
+        add_subdirectory(Tests/Integration)
+    endif()
 endif()
